@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defect Tracker - KANBAN FIXED</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+        #login-screen { max-width: 400px; margin: 100px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); text-align: center; }
+        #login-screen input, #login-screen button { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        #login-screen button { background: #4CAF50; color: white; border: none; cursor: pointer; }
+        #signup-section { background: #e8f5e8; padding: 15px; margin: 10px 0; border-radius: 4px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); display: none; }
+        form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        label { font-weight: bold; }
+        input, textarea, select { padding: 10px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        textarea { grid-column: span 2; }
+        button { grid-column: span 2; padding: 10px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        #admin-panel { background: #fff3cd; padding: 15px; margin: 10px 0; border-radius: 4px; }
+        .admin-user { display: flex; justify-content: space-between; padding: 8px; background: white; margin: 5px 0; border-radius: 4px; }
+        .admin-btn { padding: 5px 10px; margin: 0 2px; border: none; border-radius: 3px; cursor: pointer; }
+        .approve-btn { background: #28a745; color: white; }
+        .reject-btn { background: #dc3545; color: white; }
+        .revoke-btn { background: #6c757d; color: white; }
+        .export-btn { background: #17a2b8; color: white; padding: 10px 20px; margin: 10px; border-radius: 4px; cursor: pointer; }
+        .kanban-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+        .kanban-column { background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; padding: 10px; min-height: 300px; }
+        .defect-item { background: #fff; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; cursor: move; }
+        .defect-item.severity-critical { border-left: 4px solid #DC3545; }
+        .defect-item.severity-high { border-left: 4px solid #FF851B; }
+        .defect-item.severity-medium { border-left: 4px solid #FFC107; }
+        .defect-item.severity-low { border-left: 4px solid #28A745; }
+        .edit-btn, .delete-btn { padding: 5px 10px; margin: 2px; border: none; border-radius: 3px; cursor: pointer; }
+        .edit-btn { background: #007bff; color: white; }
+        .delete-btn { background: #dc3545; color: white; }
+    </style>
+</head>
+<body>
+    <div id="login-screen">
+        <h2>🔐 Defect Tracker</h2>
+        
+        <div id="signup-section">
+            <h3>👤 Sign Up - Instant Access!</h3>
+            <input id="signup-email" type="email" placeholder="your.email@company.com">
+            <input id="signup-password" type="password" placeholder="Choose password">
+            <button id="signup-btn">Create Account</button>
+            <p><em>Instant access - no approval needed!</em></p>
+        </div>
+        
+        <div>
+            <h3>Login</h3>
+            <input id="login-email" type="email" placeholder="Email">
+            <input id="login-password" type="password" placeholder="Password">
+            <button id="login-btn">Login</button>
+        </div>
+    </div>
+
+    <div class="container" id="tracker">
+        <h1>Defect Tracker 
+            <span id="user-role" style="display:none; background:gold; padding:2px 6px;">👑 ADMIN</span> 
+            <button id="logout-btn">Logout</button>
+        </h1>
+        
+        <button class="export-btn" onclick="exportToExcel()" style="float:right;">📊 EXPORT TO EXCEL</button>
+        
+        <div id="admin-panel" style="display:none;">
+            <h3>👑 TOTAL ADMIN CONTROL</h3>
+            <h4>All Active Users:</h4>
+            <div id="active-users"></div>
+        </div>
+        
+        <form id="defect-form">
+            <label for="title">Defect Title:</label><input id="title" required>
+            <label for="description">Description:</label><textarea id="description" rows="4" required></textarea>
+            
+            <label for="status">Status:</label>
+            <select id="status" required>
+                <option value="">Please select</option>
+                <option value="New">New</option><option value="Open">Open</option><option value="In Progress">In Progress</option>
+                <option value="Fixed">Fixed</option><option value="Re-test">Re-test</option><option value="On Hold">On Hold</option>
+                <option value="Closed-Resolved">Closed-Resolved</option><option value="Closed-Rejected">Closed-Rejected</option>
+            </select>
+            
+            <label for="severity">Severity:</label>
+            <select id="severity" required>
+                <option value="">Please select</option>
+                <option value="1-Critical">1-Critical</option><option value="2-High">2-High</option>
+                <option value="3-Medium">3-Medium</option><option value="4-Low">4-Low</option>
+            </select>
+            
+            <label for="priority">Priority:</label>
+            <select id="priority" required>
+                <option value="">Please select</option>
+                <option value="1-High">1-High</option><option value="2-Medium">2-Medium</option><option value="3-Low">3-Low</option>
+            </select>
+            
+            <label for="rootCause">Root Cause:</label>
+            <select id="rootCause" required>
+                <option value="">Please select</option>
+                <option value="01. Functional">01. Functional</option><option value="02. Data">02. Data</option>
+                <option value="03. Authorisation">03. Authorisation</option><option value="04. IFS">04. IFS</option>
+                <option value="05. iQ">05. iQ</option><option value="06. Interface">06. Interface</option>
+                <option value="07. User error">07. User error</option><option value="08. Other">08. Other</option>
+            </select>
+            
+            <label for="functionalArea">Functional Area:</label>
+            <select id="functionalArea" required>
+                <option value="">Please select</option>
+                <option value="Finance">Finance</option><option value="Warehouse">Warehouse</option>
+                <option value="Q2O">Q2O</option><option value="O2C">O2C</option>
+                <option value="P2P">P2P</option><option value="P2M">P2M</option><option value="Vista">Vista</option>
+            </select>
+            
+            <label for="testingPhase">Testing Phase:</label>
+            <select id="testingPhase" required>
+                <option value="">Please select</option>
+                <option value="SIT">SIT</option><option value="UAT">UAT</option><option value="Regression">Regression</option>
+            </select>
+            
+            <label for="reportedBy">Reported By:</label><input id="reportedBy" required>
+            <label for="assignedTo">Assigned To:</label><input id="assignedTo" required>
+            <label for="submittedOn">Submitted On:</label><input id="submittedOn" type="date" required>
+            <label for="dateClosed">Date Closed:</label><input id="dateClosed" type="date">
+            
+            <button type="submit">Create Defect</button>
+        </form>
+        
+        <div id="defect-list">
+            <h2>Defect Kanban Board</h2>
+            <div class="kanban-board">
+                <div class="kanban-column" id="New" data-status="New"><h2>New</h2></div>
+                <div class="kanban-column" id="Open" data-status="Open"><h2>Open</h2></div>
+                <div class="kanban-column" id="In Progress" data-status="In Progress"><h2>In Progress</h2></div>
+                <div class="kanban-column" id="Fixed" data-status="Fixed"><h2>Fixed</h2></div>
+                <div class="kanban-column" id="Re-test" data-status="Re-test"><h2>Re-test</h2></div>
+                <div class="kanban-column" id="On Hold" data-status="On Hold"><h2>On Hold</h2></div>
+                <div class="kanban-column" id="Closed-Resolved" data-status="Closed-Resolved"><h2>Closed-Resolved</h2></div>
+                <div class="kanban-column" id="Closed-Rejected" data-status="Closed-Rejected"><h2>Closed-Rejected</h2></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        const firebaseConfig = {apiKey: "AIzaSyCATBKJOyKa7eeekUJ9L9vpn_3HLV_JbTA",authDomain: "eurocellclarity.firebaseapp.com",projectId: "eurocellclarity",storageBucket: "eurocellclarity.firebasestorage.app",messagingSenderId: "409738924499",appId: "1:409738924499:web:17334098c710fbfa9b1f26",measurementId: "G-G40SN5E2SW"};
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        const ADMIN_EMAIL = 'alliyy@hotmail.com';
+        let defects = [];
+        let editingId = null;
+        let userIsAdmin = false; // 🔥 FIXED: Admin variable declared!
+
+        // 🔥 DATE FORMAT FUNCTION
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        // 🔥 SELF-REGISTRATION
+        document.getElementById('signup-btn').addEventListener('click', async () => {
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            if (!email || !password || password.length < 6) {
+                return alert('❌ Email + Password (6+ chars) required!');
+            }
+            try {
+                await auth.createUserWithEmailAndPassword(email, password);
+                await db.collection('users').doc(email).set({
+                    role: 'user', 
+                    created: new Date().toISOString()
+                });
+                alert('✅ ACCOUNT CREATED! You can login now!');
+                document.getElementById('signup-email').value = '';
+                document.getElementById('signup-password').value = '';
+            } catch(e) { 
+                if (e.code === 'auth/email-already-in-use') {
+                    alert('✅ Account exists! Use Login instead.');
+                } else {
+                    alert('❌ ' + e.message); 
+                }
+            }
+        });
+
+        // 🔥 LOGIN
+        document.getElementById('login-btn').addEventListener('click', async () => {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch(e) { alert('❌ ' + e.message); }
+        });
+
+        // 🔥 EXCEL EXPORT
+        window.exportToExcel = async () => {
+            try {
+                const snapshot = await db.collection('defects').orderBy('defectId', 'desc').get();
+                const data = snapshot.docs.map(doc => {
+                    const defect = doc.data();
+                    return {
+                        'Defect ID': defect.defectId,
+                        'Status': defect.status,
+                        'Priority': defect.priority,
+                        'Severity': defect.severity,
+                        'Root Cause': defect.rootCause,
+                        'Assigned To': defect.assignedTo,
+                        'Functional Area': defect.functionalArea,
+                        'Defect Title': defect.title,
+                        'Defect Description': defect.description,
+                        'Submitted On': formatDate(defect.submittedOn),
+                        'Reported By': defect.reportedBy,
+                        'Date Closed': formatDate(defect.dateClosed),
+                        'Test Phase': defect.testingPhase
+                    };
+                });
+
+                const ws = XLSX.utils.json_to_sheet(data);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Defects");
+                XLSX.writeFile(wb, `Defect_Tracker_${new Date().toISOString().split('T')[0]}.xlsx`);
+                alert('✅ EXCEL EXPORTED! DD/MM/YYYY format - Check Downloads folder.');
+            } catch(e) {
+                alert('❌ Export failed: ' + e.message);
+            }
+        };
+
+        auth.onAuthStateChanged(user => {
+            document.getElementById('tracker').style.display = user ? 'block' : 'none';
+            document.getElementById('login-screen').style.display = user ? 'none' : 'block';
+            
+            // 🔥 FIXED: Set admin status BEFORE loading defects!
+            userIsAdmin = user && user.email === ADMIN_EMAIL;
+            
+            if (userIsAdmin) {
+                document.getElementById('user-role').style.display = 'inline';
+                document.getElementById('admin-panel').style.display = 'block';
+                loadAdminUsers();
+            } else {
+                document.getElementById('user-role').style.display = 'none';
+                document.getElementById('admin-panel').style.display = 'none';
+            }
+            
+            if (user) loadDefects().then(renderDefects);
+        });
+
+        // 🔥 ADMIN: REVOKE USER
+        async function loadAdminUsers() {
+            const activeSnap = await db.collection('users').get();
+            document.getElementById('active-users').innerHTML = activeSnap.docs.map(doc => 
+                `<div class="admin-user">
+                    <span>${doc.id} (${doc.data().role})</span>
+                    <div>
+                        <button class="admin-btn revoke-btn" onclick="revokeUser('${doc.id}')">🔒 REVOKE ACCESS</button>
+                    </div>
+                </div>`
+            ).join('') || '<p>No active users</p>';
+        }
+
+        window.revokeUser = async (email) => {
+            if (confirm(`🔒 REVOKE ACCESS for ${email}?`)) {
+                try {
+                    await db.collection('users').doc(email).delete();
+                    alert(`🔒 REVOKED: ${email}`);
+                    loadAdminUsers();
+                } catch(e) { alert('❌ Revoke failed: ' + e.message); }
+            }
+        };
+
+        // 🔥 DEFECT FUNCTIONS
+        async function generateDefectId() {
+            const snapshot = await db.collection('defects').orderBy('defectId', 'desc').limit(1).get();
+            if (snapshot.empty) return '0001';
+            return (parseInt(snapshot.docs[0].data().defectId) + 1).toString().padStart(4, '0');
+        }
+
+        async function loadDefects() {
+            const snapshot = await db.collection('defects').orderBy('defectId', 'desc').get();
+            defects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        }
+
+        async function saveDefect(defectData, isUpdate = false) {
+            if (isUpdate && editingId) {
+                await db.collection('defects').doc(editingId).update(defectData);
+            } else {
+                const autoId = await generateDefectId();
+                await db.collection('defects').add({ ...defectData, defectId: autoId });
+            }
+        }
+
+        function renderDefects() {
+            const columns = ['New', 'Open', 'In Progress', 'Fixed', 'Re-test', 'On Hold', 'Closed-Resolved', 'Closed-Rejected'];
+            columns.forEach(status => document.getElementById(status).innerHTML = `<h2>${status}</h2>`);
+
+            defects.forEach(defect => {
+                const column = document.getElementById(defect.status);
+                const item = document.createElement('div');
+                item.className = `defect-item severity-${defect.severity.split('-')[1].toLowerCase()}`;
+                item.draggable = true;
+                item.dataset.id = defect.id;
+                // 🔥 FIXED: Admin delete button logic!
+                item.innerHTML = `
+                    <h3><strong>ID: ${defect.defectId}</strong> - ${defect.title}</h3>
+                    <p>${defect.description}</p>
+                    <button class="edit-btn" onclick="editDefect('${defect.id}')">Edit</button>
+                    ${userIsAdmin ? `<button class="delete-btn" onclick="deleteDefect('${defect.id}')">Delete</button>` : ''}
+                `;
+                column.appendChild(item);
+            });
+
+            // 🔥 DRAG & DROP
+            document.querySelectorAll('.defect-item').forEach(item => {
+                item.addEventListener('dragstart', e => {
+                    e.target.classList.add('dragging');
+                    e.dataTransfer.setData('text/plain', e.target.dataset.id);
+                });
+                item.addEventListener('dragend', e => e.target.classList.remove('dragging'));
+            });
+            document.querySelectorAll('.kanban-column').forEach(col => {
+                col.addEventListener('dragover', e => e.preventDefault());
+                col.addEventListener('drop', async e => {
+                    e.preventDefault();
+                    const id = e.dataTransfer.getData('text/plain');
+                    await db.collection('defects').doc(id).update({ status: e.currentTarget.dataset.status });
+                    loadDefects().then(renderDefects);
+                });
+            });
+        }
+
+        document.getElementById('defect-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const formData = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                status: document.getElementById('status').value,
+                severity: document.getElementById('severity').value,
+                priority: document.getElementById('priority').value,
+                rootCause: document.getElementById('rootCause').value,
+                functionalArea: document.getElementById('functionalArea').value,
+                testingPhase: document.getElementById('testingPhase').value,
+                reportedBy: document.getElementById('reportedBy').value,
+                assignedTo: document.getElementById('assignedTo').value,
+                submittedOn: document.getElementById('submittedOn').value,
+                dateClosed: document.getElementById('dateClosed').value || ''
+            };
+
+            if (!formData.title || !formData.status || !formData.submittedOn) return alert('❌ Fill Title, Status, Date');
+
+            await saveDefect(formData, editingId !== null);
+            document.getElementById('defect-form').reset();
+            editingId = null;
+            document.querySelector('button[type="submit"]').textContent = 'Create Defect';
+            alert('✅ Defect Created!');
+            loadDefects().then(renderDefects); // 🔥 FIXED: Force refresh!
+        });
+
+        window.editDefect = function(id) {
+            const defect = defects.find(d => d.id === id);
+            ['title','description','status','severity','priority','rootCause','functionalArea','testingPhase','reportedBy','assignedTo','submittedOn','dateClosed'].forEach(key => {
+                document.getElementById(key).value = defect[key] || '';
+            });
+            editingId = id;
+            document.querySelector('button[type="submit"]').textContent = 'Update Defect';
+        };
+
+        window.deleteDefect = async function(id) {
+            if (confirm('Delete?')) await db.collection('defects').doc(id).delete();
+            loadDefects().then(renderDefects);
+        };
+
+        document.getElementById('logout-btn').onclick = () => auth.signOut();
+        db.collection('defects').onSnapshot(() => loadDefects().then(renderDefects));
+    </script>
+</body>
+</html>
